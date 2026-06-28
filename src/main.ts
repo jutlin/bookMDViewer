@@ -66,6 +66,8 @@ const saveBtn = document.getElementById("save-btn") as HTMLButtonElement;
 const exportBtn = document.getElementById("export-btn") as HTMLButtonElement;
 const fontInc = document.getElementById("font-inc") as HTMLButtonElement;
 const fontDec = document.getElementById("font-dec") as HTMLButtonElement;
+const widthInc = document.getElementById("width-inc") as HTMLButtonElement;
+const widthDec = document.getElementById("width-dec") as HTMLButtonElement;
 const openBtn = document.getElementById("open-btn") as HTMLButtonElement;
 const filesBtn = document.getElementById("files-btn") as HTMLButtonElement;
 const filesPanel = document.getElementById("files") as HTMLElement;
@@ -265,6 +267,7 @@ async function renderMarkdown(
   await renderFrontMatter();
   resolveImages();
   buildToc();
+  applyPreviewWidth();
 
   // Lazily pull in mermaid only when a diagram is actually present.
   const diagrams = content.querySelectorAll<HTMLElement>("pre.mermaid");
@@ -313,6 +316,7 @@ function goHome(): void {
   if (editMode) {
     editMode = false;
     layout.classList.remove("mode-edit");
+    document.body.classList.remove("mode-edit");
     editToggle.textContent = "✎ Edit";
   }
   content.innerHTML = EMPTY_STATE_HTML;
@@ -362,6 +366,7 @@ function schedulePreview(): void {
 function setEditMode(on: boolean): void {
   editMode = on;
   layout.classList.toggle("mode-edit", on);
+  document.body.classList.toggle("mode-edit", on);
   editToggle.textContent = on ? "👁 Preview" : "✎ Edit";
   if (on) {
     editor.value = currentText;
@@ -570,6 +575,38 @@ function bumpFont(delta: number): void {
 fontInc.addEventListener("click", () => bumpFont(0.1));
 fontDec.addEventListener("click", () => bumpFont(-0.1));
 applyFontScale();
+
+// Reading preview width (persisted). Edit mode keeps filling its split pane.
+const PREVIEW_WIDTH_MIN = 860;
+const PREVIEW_WIDTH_STEP = 80;
+let previewWidth =
+  parseInt(localStorage.getItem("previewWidth") ?? "860", 10) || 860;
+function getPreviewWidthMax(): number {
+  const filesWidth =
+    getComputedStyle(filesPanel).display === "none" ? 0 : filesPanel.offsetWidth;
+  const tocWidth =
+    getComputedStyle(toc).display === "none" ? 0 : toc.offsetWidth;
+  return Math.max(PREVIEW_WIDTH_MIN, layout.clientWidth - filesWidth - tocWidth);
+}
+function applyPreviewWidth(): void {
+  previewWidth = Math.min(
+    getPreviewWidthMax(),
+    Math.max(PREVIEW_WIDTH_MIN, previewWidth),
+  );
+  document.documentElement.style.setProperty(
+    "--preview-width",
+    `${previewWidth}px`,
+  );
+  localStorage.setItem("previewWidth", String(previewWidth));
+}
+function bumpPreviewWidth(delta: number): void {
+  previewWidth += delta;
+  applyPreviewWidth();
+}
+widthInc.addEventListener("click", () => bumpPreviewWidth(PREVIEW_WIDTH_STEP));
+widthDec.addEventListener("click", () => bumpPreviewWidth(-PREVIEW_WIDTH_STEP));
+window.addEventListener("resize", applyPreviewWidth);
+applyPreviewWidth();
 
 // ---------- About dialog (version info) ----------
 const REPO_URL = "https://github.com/craig7351/bookMDViewer";
@@ -793,6 +830,7 @@ function toggleFiles(): void {
   layout.classList.toggle("files-open", filesOpen);
   localStorage.setItem("filesOpen", String(filesOpen));
   if (filesOpen) void renderFiles(currentPath ? dirOf(currentPath) : null);
+  applyPreviewWidth();
 }
 filesBtn.addEventListener("click", toggleFiles);
 // Restore persisted state on load.
@@ -935,6 +973,7 @@ findInput.addEventListener("input", () => runFind(false));
 // Collapse / expand the outline.
 function toggleToc(): void {
   layout.classList.toggle("toc-collapsed");
+  applyPreviewWidth();
 }
 tocToggle.addEventListener("click", toggleToc);
 window.addEventListener("keydown", (ev) => {

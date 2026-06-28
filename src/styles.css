@@ -6,6 +6,7 @@
   --code-bg: #f6f8fa;
   --accent: #0969da;
   --table-stripe: #f6f8fa;
+  --preview-width: 860px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -235,6 +236,10 @@ body {
   width: 36px;
   padding: 0;
   font-weight: 600;
+}
+body.mode-edit #width-dec,
+body.mode-edit #width-inc {
+  display: none;
 }
 
 /* ---------- Editor (live edit + preview) ---------- */
@@ -609,7 +614,7 @@ body {
   min-width: 0;
   height: 100vh;
   overflow-y: auto;
-  max-width: 860px;
+  max-width: var(--preview-width);
   margin: 0 auto;
   /* Large bottom padding so any heading (even the last) can scroll to the top
      when clicked in the outline. */
